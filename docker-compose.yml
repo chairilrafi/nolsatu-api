@@ -1,0 +1,12 @@
+services:
+  api:
+    image: ghcr.io/chairilrafi11/nolsatu-api:latest
+    container_name: nolsatu-api
+    restart: unless-stopped
+    env_file: [.env]
+    ports: ["127.0.0.1:3170:3170"]
+    labels:
+      com.centurylinklabs.watchtower.enable: "true"
+      com.centurylinklabs.watchtower.scope: "homelab-apps"
+    # Distroless tidak punya shell/wget; healthcheck HTTP dilakukan di homelab
+    # (Traefik/Uptime Kuma) atau ganti base image bila butuh probe in-container.
