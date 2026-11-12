@@ -1,7 +1,8 @@
 # Module: submission
 
 ## Ringkasan
-Upload berkas + output, list/detail/unduh, review admin.
+"Tugas kode": upload berkas + output, list/detail/unduh, review admin.
+Tidak menentukan kelengkapan bab (itu milik modul quiz).
 
 ## Endpoint
 `POST|GET /submissions`, `GET /submissions/{id}`, `GET /submissions/{id}/files/{fileId}`,
@@ -16,6 +17,7 @@ Upload berkas + output, list/detail/unduh, review admin.
 - Review memakai `WHERE status='pending'`; baris 0 → 409.
 - Reject wajib catatan; approve boleh kosong.
 - Learner lain mendapat 404 pada detail/unduh.
+- `ChapterTaskStatuses` menyuntikkan status tugas terbaru ke content (jalur progres terpisah).
 
 ## Changelog
 - 2026-10-22 — dibuat.

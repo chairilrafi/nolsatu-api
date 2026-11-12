@@ -51,3 +51,11 @@ func (r *Repository) UpsertChapter(ctx context.Context, a db.UpsertChapterParams
 func (r *Repository) ChapterMeta(ctx context.Context, chapterID string) (db.GetChapterMetaByIDRow, error) {
 	return r.q.GetChapterMetaByID(ctx, dbconv.ToUUID(chapterID))
 }
+
+func (r *Repository) ChapterByID(ctx context.Context, id string) (db.GetChapterMetaByIDRow, error) {
+	return r.q.GetChapterMetaByID(ctx, dbconv.ToUUID(id))
+}
+
+func (r *Repository) TrackByID(ctx context.Context, id string) (db.Track, error) {
+	return r.q.GetTrackByID(ctx, dbconv.ToUUID(id))
+}

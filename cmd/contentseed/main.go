@@ -105,6 +105,14 @@ func main() {
 			continue
 		}
 
+		introPath := filepath.Join(*dir, t.Dir, "intro.md")
+		introMD := ""
+		if raw, err := os.ReadFile(introPath); err == nil {
+			introMD = string(raw)
+		} else {
+			log.Warn().Str("track", t.Slug).Msgf("intro.md tidak ada: %s", introPath)
+		}
+
 		if !*dryRun {
 			if _, err := q.UpsertTrack(ctx, db.UpsertTrackParams{
 				Slug:        t.Slug,
@@ -115,6 +123,7 @@ func main() {
 				Position:    t.Position,
 				Status:      t.Status,
 				Published:   t.Published,
+				IntroMd:     introMD,
 			}); err != nil {
 				log.Fatal().Err(err).Msgf("gagal upsert track %s", t.Slug)
 			}
@@ -173,6 +182,10 @@ func main() {
 				log.Fatal().Err(err).Msgf("gagal upsert chapter %s/%s", t.Slug, slug)
 			}
 			total++
+		}
+		if !*dryRun {
+			quizItems := importQuizzes(ctx, q, *dir, t.Slug, trackRow, log)
+			log.Info().Str("track", t.Slug).Int("quiz_items", quizItems).Msg("kuis diproses")
 		}
 		log.Info().Str("track", t.Slug).Int("files", len(names)).Msg("track diproses")
 	}

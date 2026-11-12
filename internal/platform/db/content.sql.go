@@ -56,17 +56,22 @@ func (q *Queries) GetChapterBySlug(ctx context.Context, arg GetChapterBySlugPara
 }
 
 const getChapterMetaByID = `-- name: GetChapterMetaByID :one
-SELECT c.id, c.slug AS chapter_slug, c.title AS chapter_title, t.slug AS track_slug
+SELECT c.id, c.slug AS chapter_slug, c.title AS chapter_title,
+       c.position AS chapter_position, t.slug AS track_slug, t.title AS track_title,
+       t.id AS track_id
 FROM chapters c
 JOIN tracks t ON t.id = c.track_id
 WHERE c.id = $1 AND c.deleted_at IS NULL AND t.deleted_at IS NULL
 `
 
 type GetChapterMetaByIDRow struct {
-	ID           pgtype.UUID
-	ChapterSlug  string
-	ChapterTitle string
-	TrackSlug    string
+	ID              pgtype.UUID
+	ChapterSlug     string
+	ChapterTitle    string
+	ChapterPosition int32
+	TrackSlug       string
+	TrackTitle      string
+	TrackID         pgtype.UUID
 }
 
 func (q *Queries) GetChapterMetaByID(ctx context.Context, id pgtype.UUID) (GetChapterMetaByIDRow, error) {
@@ -76,13 +81,41 @@ func (q *Queries) GetChapterMetaByID(ctx context.Context, id pgtype.UUID) (GetCh
 		&i.ID,
 		&i.ChapterSlug,
 		&i.ChapterTitle,
+		&i.ChapterPosition,
 		&i.TrackSlug,
+		&i.TrackTitle,
+		&i.TrackID,
+	)
+	return i, err
+}
+
+const getTrackByID = `-- name: GetTrackByID :one
+SELECT id, slug, title, tagline, description, language, position, status, published, created_at, updated_at, deleted_at, intro_md FROM tracks WHERE id = $1 AND deleted_at IS NULL
+`
+
+func (q *Queries) GetTrackByID(ctx context.Context, id pgtype.UUID) (Track, error) {
+	row := q.db.QueryRow(ctx, getTrackByID, id)
+	var i Track
+	err := row.Scan(
+		&i.ID,
+		&i.Slug,
+		&i.Title,
+		&i.Tagline,
+		&i.Description,
+		&i.Language,
+		&i.Position,
+		&i.Status,
+		&i.Published,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.DeletedAt,
+		&i.IntroMd,
 	)
 	return i, err
 }
 
 const getTrackBySlug = `-- name: GetTrackBySlug :one
-SELECT id, slug, title, tagline, description, language, position, status, published, created_at, updated_at, deleted_at FROM tracks WHERE slug = $1 AND deleted_at IS NULL
+SELECT id, slug, title, tagline, description, language, position, status, published, created_at, updated_at, deleted_at, intro_md FROM tracks WHERE slug = $1 AND deleted_at IS NULL
 `
 
 func (q *Queries) GetTrackBySlug(ctx context.Context, slug string) (Track, error) {
@@ -101,6 +134,7 @@ func (q *Queries) GetTrackBySlug(ctx context.Context, slug string) (Track, error
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.DeletedAt,
+		&i.IntroMd,
 	)
 	return i, err
 }
@@ -151,7 +185,7 @@ func (q *Queries) ListChaptersByTrack(ctx context.Context, arg ListChaptersByTra
 }
 
 const listTracks = `-- name: ListTracks :many
-SELECT id, slug, title, tagline, description, language, position, status, published, created_at, updated_at, deleted_at FROM tracks
+SELECT id, slug, title, tagline, description, language, position, status, published, created_at, updated_at, deleted_at, intro_md FROM tracks
 WHERE deleted_at IS NULL
   AND ($1::boolean = true OR published = true)
 ORDER BY position, title
@@ -179,6 +213,7 @@ func (q *Queries) ListTracks(ctx context.Context, includeUnpublished bool) ([]Tr
 			&i.CreatedAt,
 			&i.UpdatedAt,
 			&i.DeletedAt,
+			&i.IntroMd,
 		); err != nil {
 			return nil, err
 		}
@@ -192,7 +227,8 @@ func (q *Queries) ListTracks(ctx context.Context, includeUnpublished bool) ([]Tr
 
 const upsertChapter = `-- name: UpsertChapter :one
 INSERT INTO chapters (track_id, slug, title, summary, content_md, position, published)
-VALUES ($1, $2, $3, $4, $5, $6, $7)
+VALUES ($1, $2, $3, $4,
+        $5, $6, $7)
 ON CONFLICT (track_id, slug) WHERE deleted_at IS NULL
 DO UPDATE SET title = EXCLUDED.title, summary = EXCLUDED.summary,
               content_md = EXCLUDED.content_md, position = EXCLUDED.position,
@@ -238,14 +274,17 @@ func (q *Queries) UpsertChapter(ctx context.Context, arg UpsertChapterParams) (C
 }
 
 const upsertTrack = `-- name: UpsertTrack :one
-INSERT INTO tracks (slug, title, tagline, description, language, position, status, published)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+INSERT INTO tracks (slug, title, tagline, description, language, position, status, published, intro_md)
+VALUES ($1, $2, $3, $4,
+        $5, $6, $7, $8,
+        $9)
 ON CONFLICT (slug) WHERE deleted_at IS NULL
 DO UPDATE SET title = EXCLUDED.title, tagline = EXCLUDED.tagline,
               description = EXCLUDED.description, language = EXCLUDED.language,
               position = EXCLUDED.position, status = EXCLUDED.status,
-              published = EXCLUDED.published, updated_at = now()
-RETURNING id, slug, title, tagline, description, language, position, status, published, created_at, updated_at, deleted_at
+              published = EXCLUDED.published, intro_md = EXCLUDED.intro_md,
+              updated_at = now()
+RETURNING id, slug, title, tagline, description, language, position, status, published, created_at, updated_at, deleted_at, intro_md
 `
 
 type UpsertTrackParams struct {
@@ -257,6 +296,7 @@ type UpsertTrackParams struct {
 	Position    int32
 	Status      string
 	Published   bool
+	IntroMd     string
 }
 
 func (q *Queries) UpsertTrack(ctx context.Context, arg UpsertTrackParams) (Track, error) {
@@ -269,6 +309,7 @@ func (q *Queries) UpsertTrack(ctx context.Context, arg UpsertTrackParams) (Track
 		arg.Position,
 		arg.Status,
 		arg.Published,
+		arg.IntroMd,
 	)
 	var i Track
 	err := row.Scan(
@@ -284,6 +325,7 @@ func (q *Queries) UpsertTrack(ctx context.Context, arg UpsertTrackParams) (Track
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.DeletedAt,
+		&i.IntroMd,
 	)
 	return i, err
 }

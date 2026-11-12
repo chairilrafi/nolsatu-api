@@ -25,7 +25,9 @@ func (a *App) Router() http.Handler {
 	a.AuthModule.Handler.RegisterRoutes(r, a.AuthMgr)
 	a.ContentModule.Handler.RegisterRoutes(r, a.AuthMgr)
 	a.SubmissionModule.Handler.RegisterRoutes(r, a.AuthMgr)
+	a.QuizModule.Handler.RegisterRoutes(r, a.AuthMgr)
 	a.UserAdminModule.Handler.RegisterRoutes(r, a.AuthMgr)
+	a.FeedbackModule.Handler.RegisterRoutes(r, a.AuthMgr)
 
 	r.NotFound(func(w http.ResponseWriter, _ *http.Request) {
 		httpserver.WriteError(w, httpserver.NotFound("Rute tidak ditemukan"))

@@ -22,6 +22,73 @@ type Chapter struct {
 	DeletedAt pgtype.Timestamptz
 }
 
+type Feedback struct {
+	ID        pgtype.UUID
+	Kind      string
+	Name      string
+	Email     string
+	Message   string
+	Status    string
+	UserID    pgtype.UUID
+	IpHash    string
+	UserAgent string
+	CreatedAt pgtype.Timestamptz
+	UpdatedAt pgtype.Timestamptz
+	DeletedAt pgtype.Timestamptz
+}
+
+type Quiz struct {
+	ID            pgtype.UUID
+	TrackID       pgtype.UUID
+	ChapterID     pgtype.UUID
+	Kind          string
+	Title         string
+	PassThreshold int32
+	Published     bool
+	CreatedAt     pgtype.Timestamptz
+	UpdatedAt     pgtype.Timestamptz
+	DeletedAt     pgtype.Timestamptz
+}
+
+type QuizAnswer struct {
+	ID            pgtype.UUID
+	AttemptID     pgtype.UUID
+	ItemID        pgtype.UUID
+	AnswerJson    []byte
+	Correct       bool
+	PointsAwarded pgtype.Numeric
+	CreatedAt     pgtype.Timestamptz
+}
+
+type QuizAttempt struct {
+	ID           pgtype.UUID
+	QuizID       pgtype.UUID
+	UserID       pgtype.UUID
+	Score        int32
+	EarnedPoints pgtype.Numeric
+	TotalPoints  pgtype.Numeric
+	Passed       bool
+	StartedAt    pgtype.Timestamptz
+	SubmittedAt  pgtype.Timestamptz
+	DeletedAt    pgtype.Timestamptz
+}
+
+type QuizItem struct {
+	ID          pgtype.UUID
+	QuizID      pgtype.UUID
+	Kind        string
+	PromptJson  []byte
+	AnswerJson  []byte
+	Explanation string
+	Points      int32
+	Position    int32
+	Status      string
+	ContentKey  string
+	CreatedAt   pgtype.Timestamptz
+	UpdatedAt   pgtype.Timestamptz
+	DeletedAt   pgtype.Timestamptz
+}
+
 type RefreshToken struct {
 	ID        pgtype.UUID
 	UserID    pgtype.UUID
@@ -71,6 +138,7 @@ type Track struct {
 	CreatedAt   pgtype.Timestamptz
 	UpdatedAt   pgtype.Timestamptz
 	DeletedAt   pgtype.Timestamptz
+	IntroMd     string
 }
 
 type User struct {

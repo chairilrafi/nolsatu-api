@@ -33,6 +33,10 @@ type Config struct {
 	MaxPendingPerUser  int
 	ContentDir         string
 	CORSAllowedOrigins []string
+
+	// Feedback limits (public contact form).
+	FeedbackCooldown time.Duration
+	FeedbackMaxDay   int
 }
 
 func env(key, fallback string) string {
@@ -107,6 +111,8 @@ func Load() *Config {
 			"CORS_ALLOWED_ORIGINS",
 			"http://localhost:3171,http://127.0.0.1:3171",
 		),
+		FeedbackCooldown: envDuration("FEEDBACK_COOLDOWN", 30*time.Second),
+		FeedbackMaxDay:   envInt("FEEDBACK_MAX_PER_DAY", 20),
 	}
 }
 

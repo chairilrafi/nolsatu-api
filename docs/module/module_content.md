@@ -1,7 +1,8 @@
 # Module: content
 
 ## Ringkasan
-Track → Chapter (markdown utuh) + status per bab untuk user.
+Course → Intro → Chapter (markdown utuh). Dua jalur progres per bab:
+kuis (menentukan selesai) dan tugas kode (terpisah).
 
 ## Endpoint
 `GET /tracks`, `GET /tracks/{slug}`, `GET /tracks/{slug}/chapters/{chapterSlug}`.
@@ -10,8 +11,11 @@ Track → Chapter (markdown utuh) + status per bab untuk user.
 `internal/modules/content/{model,view,repo,service,handler,routes,module}.go`
 
 ## Catatan
-- Progres tidak disimpan: `SubmissionIndex` (diimplementasi modul submission)
-  menyuntikkan status terbaru per (track, chapter).
+- Progres tidak disimpan:
+  - `QuizIndex` (modul quiz) → `completed`, `quiz_*`, `exam_*`.
+  - `TaskIndex` (modul submission) → `task_status`, `task_id`, `task_review_note`.
+- `ChapterStatuses` memisahkan dua jalur; `completed` hanya dari kuis lulus.
+- `exam_unlocked` = ada ujian published DAN semua chapter quiz lulus.
 - Bab/track unpublished → 404, bukan 403.
 - `estimated_minutes` dihitung dari jumlah kata (~180 wpm, minimum 4).
 

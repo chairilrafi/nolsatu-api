@@ -287,18 +287,20 @@ func (s *Service) Review(ctx context.Context, reviewerID, id string, in ReviewIn
 	return &view, nil
 }
 
-// ChapterStatuses implements content.SubmissionIndex.
-func (s *Service) ChapterStatuses(ctx context.Context, userID string) (map[[2]string]content.ChapterStatus, error) {
+// ChapterTaskStatuses implements content.TaskIndex. Only chapters that have at
+// least one submission appear; chapters without a submission are reported by
+// the content service as task_status "none".
+func (s *Service) ChapterTaskStatuses(ctx context.Context, userID string) (map[[2]string]content.TaskStatus, error) {
 	rows, err := s.repo.LatestStatuses(ctx, userID)
 	if err != nil {
 		return nil, err
 	}
-	out := make(map[[2]string]content.ChapterStatus, len(rows))
+	out := make(map[[2]string]content.TaskStatus, len(rows))
 	for _, row := range rows {
-		out[[2]string{row.TrackSlug, row.ChapterSlug}] = content.ChapterStatus{
-			Status:          row.Status,
-			SubmissionID:    dbconv.UUID(row.ID),
-			LastSubmittedAt: dbconv.Timestamptz(row.CreatedAt).Format(time.RFC3339),
+		out[[2]string{row.TrackSlug, row.ChapterSlug}] = content.TaskStatus{
+			Status:       row.Status,
+			SubmissionID: dbconv.UUID(row.ID),
+			UpdatedAt:    dbconv.Timestamptz(row.CreatedAt).Format(time.RFC3339),
 		}
 	}
 	return out, nil
@@ -328,7 +330,7 @@ type chapterMeta struct {
 }
 
 func (s *Service) chapterMeta(ctx context.Context, chapterID string) (*chapterMeta, error) {
-	row, err := s.content.ChapterMeta(ctx, chapterID)
+	row, err := s.content.ChapterMetaByID(ctx, chapterID)
 	if err != nil {
 		return nil, err
 	}

@@ -13,8 +13,9 @@ PostgreSQL native (bukan container) · Crabvault (S3-compatible) untuk berkas
 | Modul | Ringkasan |
 |---|---|
 | **Auth** | Register/login email+password, refresh rotasi, logout, `/me` |
-| **Content** | Track → Chapter (markdown), status per bab untuk user |
-| **Submission** | Upload berkas + output, list/detail/unduh, kuota harian |
+| **Content** | Course (intro + chapter markdown), status per bab untuk user |
+| **Quiz** | Kuis bab (MCQ/benar-salah/isian/jawaban singkat) + ujian akhir, penilaian server |
+| **Submission** | "Tugas kode": upload berkas + output, list/detail/unduh, kuota harian |
 | **Admin review** | Antrean pending, approve/reject + catatan |
 | **Admin users** | List, ubah role, aktif/nonaktif |
 
@@ -22,7 +23,8 @@ Karakteristik:
 
 - Envelope `{success, code, message, data, meta}`.
 - Soft delete (`deleted_at`); tidak ada hard delete.
-- Progress **diturunkan** dari submission (tidak ada tabel progres manual).
+- Progress **diturunkan**: bab dari `quiz_attempt.passed`, tugas kode dari submission terbaru.
+  Tidak ada tabel progres manual, dan tugas kode tidak menahan bab berikutnya.
 - Importer konten idempotent (upsert per track+slug).
 
 ## Prasyarat
@@ -71,6 +73,7 @@ make verify            # sqlc + vet + test + build + fmt
 ```
 
 `make import-content` membaca `../nolsatu-web/content` (atur lewat `CONTENT_DIR`).
+Importer memproses `intro.md`, `bab/*.md`, dan `quiz/*.json` (file `_final.json` = ujian akhir).
 
 ## Endpoint
 
@@ -83,6 +86,7 @@ Publik:
 | `POST` | `/api/v1/auth/login` |
 | `POST` | `/api/v1/auth/refresh` |
 | `POST` | `/api/v1/auth/logout` |
+| `POST` | `/api/v1/feedback` (token opsional) |
 
 Learner (Bearer JWT):
 
@@ -92,6 +96,9 @@ Learner (Bearer JWT):
 | `GET` | `/api/v1/tracks` |
 | `GET` | `/api/v1/tracks/{slug}` |
 | `GET` | `/api/v1/tracks/{slug}/chapters/{chapterSlug}` |
+| `GET` | `/api/v1/tracks/{slug}/chapters/{chapterSlug}/quiz` |
+| `GET` | `/api/v1/tracks/{slug}/exam` |
+| `POST` | `/api/v1/quizzes/{quizId}/attempts` |
 | `POST` | `/api/v1/submissions` (multipart) |
 | `GET` | `/api/v1/submissions` |
 | `GET` | `/api/v1/submissions/{id}` |
@@ -105,8 +112,19 @@ Admin:
 | `POST` | `/api/v1/admin/submissions/{id}/review` |
 | `GET` | `/api/v1/admin/users` |
 | `PATCH` | `/api/v1/admin/users/{id}` |
+| `GET` | `/api/v1/admin/feedback?status=all` |
+| `PATCH` | `/api/v1/admin/feedback/{id}` |
+| `DELETE` | `/api/v1/admin/feedback/{id}` |
 
-Contoh upload:
+Contoh submit kuis:
+
+```bash
+curl -X POST http://localhost:3170/api/v1/quizzes/$QUIZ_ID/attempts \
+  -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
+  -d '{"answers":[{"item_id":"...","answer":{"option_id":"b"}}]}'
+```
+
+Contoh upload tugas kode:
 
 ```bash
 curl -X POST http://localhost:3170/api/v1/submissions \
@@ -137,6 +155,8 @@ curl -X POST http://localhost:3170/api/v1/submissions \
 | `MAX_SUBMISSIONS_PER_DAY` | `10` | — | Kuota 24 jam |
 | `MAX_PENDING_PER_USER` | `5` | — | Pending bersamaan |
 | `CORS_ALLOWED_ORIGINS` | `http://localhost:3171` | — | Origin web |
+| `FEEDBACK_COOLDOWN` | `30s` | — | Jeda antar kiriman feedback per IP |
+| `FEEDBACK_MAX_PER_DAY` | `20` | — | Batas kiriman feedback per IP/24 jam |
 
 ## Struktur
 

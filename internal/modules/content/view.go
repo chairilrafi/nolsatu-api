@@ -12,6 +12,7 @@ func trackFromRow(t db.Track, chapterCount int) Track {
 		Title:          t.Title,
 		Tagline:        t.Tagline,
 		Description:    t.Description,
+		IntroMD:        t.IntroMd,
 		Language:       t.Language,
 		Position:       t.Position,
 		Status:         t.Status,
@@ -48,5 +49,5 @@ func estimateHours(chapters int) int {
 	if chapters == 0 {
 		return 0
 	}
-	return chapters * 2 / 1 / 2
+	return chapters
 }

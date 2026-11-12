@@ -13,28 +13,45 @@ import (
 type Querier interface {
 	ApproveSubmission(ctx context.Context, arg ApproveSubmissionParams) (Submission, error)
 	CountApprovedByUser(ctx context.Context, userID pgtype.UUID) (int64, error)
+	CountChapterQuizzes(ctx context.Context, trackID pgtype.UUID) (int64, error)
 	CountChaptersByTrack(ctx context.Context, trackID pgtype.UUID) (int64, error)
+	CountFeedback(ctx context.Context, arg CountFeedbackParams) (int64, error)
+	CountFeedbackSince(ctx context.Context, arg CountFeedbackSinceParams) (int64, error)
+	CountPassedChapterQuizzes(ctx context.Context, arg CountPassedChapterQuizzesParams) (int64, error)
 	CountSubmissionsByUser(ctx context.Context, userID pgtype.UUID) (int64, error)
 	CountSubmissionsForReview(ctx context.Context, status pgtype.Text) (int64, error)
 	CountUserPendingSubmissions(ctx context.Context, userID pgtype.UUID) (int64, error)
 	CountUserSubmissionsSince(ctx context.Context, arg CountUserSubmissionsSinceParams) (int64, error)
 	CountUsers(ctx context.Context, search pgtype.Text) (int64, error)
+	CreateFeedback(ctx context.Context, arg CreateFeedbackParams) (Feedback, error)
+	CreateQuizAnswer(ctx context.Context, arg CreateQuizAnswerParams) (QuizAnswer, error)
+	CreateQuizAttempt(ctx context.Context, arg CreateQuizAttemptParams) (QuizAttempt, error)
 	CreateRefreshToken(ctx context.Context, arg CreateRefreshTokenParams) (RefreshToken, error)
 	CreateSubmission(ctx context.Context, arg CreateSubmissionParams) (Submission, error)
 	CreateSubmissionFile(ctx context.Context, arg CreateSubmissionFileParams) (SubmissionFile, error)
 	CreateUser(ctx context.Context, arg CreateUserParams) (User, error)
 	GetChapterBySlug(ctx context.Context, arg GetChapterBySlugParams) (Chapter, error)
 	GetChapterMetaByID(ctx context.Context, id pgtype.UUID) (GetChapterMetaByIDRow, error)
+	GetChapterQuiz(ctx context.Context, arg GetChapterQuizParams) (Quiz, error)
+	GetFinalExam(ctx context.Context, trackSlug string) (Quiz, error)
+	GetQuizByID(ctx context.Context, id pgtype.UUID) (Quiz, error)
 	GetRefreshToken(ctx context.Context, tokenHash string) (RefreshToken, error)
 	GetSubmissionByID(ctx context.Context, id pgtype.UUID) (Submission, error)
+	GetTrackByID(ctx context.Context, id pgtype.UUID) (Track, error)
 	GetTrackBySlug(ctx context.Context, slug string) (Track, error)
 	GetUserByEmail(ctx context.Context, lower string) (User, error)
 	GetUserByID(ctx context.Context, id pgtype.UUID) (User, error)
+	HasFinalExam(ctx context.Context, trackID pgtype.UUID) (bool, error)
+	// Latest attempt per quiz for one user: drives chapter completion + final exam gate.
+	LatestQuizResults(ctx context.Context, userID pgtype.UUID) ([]LatestQuizResultsRow, error)
 	// Latest submission per (track, chapter) for one user. Used to derive chapter
 	// progress in a single query instead of N+1 lookups.
 	LatestStatusPerChapter(ctx context.Context, userID pgtype.UUID) ([]LatestStatusPerChapterRow, error)
+	ListAttemptsByUser(ctx context.Context, arg ListAttemptsByUserParams) ([]QuizAttempt, error)
 	ListChaptersByTrack(ctx context.Context, arg ListChaptersByTrackParams) ([]Chapter, error)
+	ListFeedback(ctx context.Context, arg ListFeedbackParams) ([]Feedback, error)
 	ListFilesBySubmission(ctx context.Context, submissionID pgtype.UUID) ([]SubmissionFile, error)
+	ListQuizItems(ctx context.Context, quizID pgtype.UUID) ([]QuizItem, error)
 	ListSubmissionsByUser(ctx context.Context, arg ListSubmissionsByUserParams) ([]ListSubmissionsByUserRow, error)
 	ListSubmissionsForReview(ctx context.Context, arg ListSubmissionsForReviewParams) ([]ListSubmissionsForReviewRow, error)
 	ListTracks(ctx context.Context, includeUnpublished bool) ([]Track, error)
@@ -42,11 +59,16 @@ type Querier interface {
 	RejectSubmission(ctx context.Context, arg RejectSubmissionParams) (Submission, error)
 	RevokeAllUserTokens(ctx context.Context, userID pgtype.UUID) error
 	RevokeRefreshToken(ctx context.Context, tokenHash string) error
+	SoftDeleteFeedback(ctx context.Context, id pgtype.UUID) error
 	SoftDeleteUser(ctx context.Context, id pgtype.UUID) error
+	UpdateFeedbackStatus(ctx context.Context, arg UpdateFeedbackStatusParams) (Feedback, error)
 	UpdateUserActive(ctx context.Context, arg UpdateUserActiveParams) (User, error)
 	UpdateUserProfile(ctx context.Context, arg UpdateUserProfileParams) (User, error)
 	UpdateUserRole(ctx context.Context, arg UpdateUserRoleParams) (User, error)
 	UpsertChapter(ctx context.Context, arg UpsertChapterParams) (Chapter, error)
+	UpsertChapterQuiz(ctx context.Context, arg UpsertChapterQuizParams) (Quiz, error)
+	UpsertFinalExam(ctx context.Context, arg UpsertFinalExamParams) (Quiz, error)
+	UpsertQuizItem(ctx context.Context, arg UpsertQuizItemParams) (QuizItem, error)
 	UpsertTrack(ctx context.Context, arg UpsertTrackParams) (Track, error)
 }
 

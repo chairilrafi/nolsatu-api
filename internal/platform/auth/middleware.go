@@ -70,3 +70,36 @@ func RequireUser(next http.Handler) http.Handler {
 		next.ServeHTTP(w, r)
 	})
 }
+
+// OptionalMiddleware authenticates when a Bearer token is present but never
+// rejects the request. Used by public endpoints that enrich the payload for a
+// signed-in caller (for example linking feedback to an account).
+func (m *Manager) OptionalMiddleware(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		header := r.Header.Get("Authorization")
+		if header == "" {
+			next.ServeHTTP(w, r)
+			return
+		}
+		parts := strings.SplitN(header, " ", 2)
+		if len(parts) != 2 || !strings.EqualFold(parts[0], "Bearer") {
+			next.ServeHTTP(w, r)
+			return
+		}
+		claims, err := m.Parse(parts[1])
+		if err != nil || claims.TokenUse == "refresh" {
+			next.ServeHTTP(w, r)
+			return
+		}
+		principal := FromClaims(claims)
+		if m.statusResolver != nil {
+			status, err := m.statusResolver(r.Context(), claims.UserID)
+			if err != nil || !status.Active {
+				next.ServeHTTP(w, r)
+				return
+			}
+			principal.Role = status.Role
+		}
+		next.ServeHTTP(w, r.WithContext(WithPrincipal(r.Context(), principal)))
+	})
+}
