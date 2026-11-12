@@ -310,7 +310,9 @@ func (s *Service) ChapterTaskStatuses(ctx context.Context, userID string) (map[[
 // Crabvault gateway enforces it.
 func ObjectPath(userID, submissionID string, index int, filename string) string {
 	ext := strings.ToLower(path.Ext(filename))
-	return fmt.Sprintf("submissions/%s/%s/%02d%s",
+	// Every segment must start with a letter for the Crabvault snake_case
+	// validator, and UUIDs may begin with a digit.
+	return fmt.Sprintf("submissions/u_%s/s_%s/f%02d%s",
 		sanitize(userID), sanitize(submissionID), index+1, ext)
 }
 
