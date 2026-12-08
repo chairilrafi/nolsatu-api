@@ -20,4 +20,4 @@ jobs:
         with:
           context: .
           push: true
-          tags: ghcr.io/chairilrafi11/nolsatu-api:latest
+          tags: ghcr.io/${{ github.repository }}:latest
