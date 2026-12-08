@@ -106,7 +106,9 @@ func TestValidateInputRejectsEmptyFile(t *testing.T) {
 
 func TestObjectPathSanitizes(t *testing.T) {
 	got := ObjectPath("ABC-DEF", "SUB-123", 0, "Main.JAVA")
-	want := "submissions/abc_def/sub_123/01.java"
+	// Setiap segmen diawali huruf karena validator snake_case Crabvault menolak
+	// segmen yang dimulai angka (UUID bisa diawali digit).
+	want := "submissions/u_abc_def/s_sub_123/f01.java"
 	if got != want {
 		t.Fatalf("ObjectPath = %q, want %q", got, want)
 	}
